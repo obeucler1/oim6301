@@ -196,6 +196,18 @@ def _(count_next_letters, random, town_names):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    1. I think more letters of context should make the names look more realistic, because the model copies longer patterns it has already seen. LETTERS_LOOKED_AT = 1, 0 of 12 names were real towns. When LETTERS_LOOKED_AT = 3, 7 of 12 were real towns. My prediction was right.
+
+    2. With LETTERS_LOOKED_AT = 1, at TEMPERATURE = 0.3 the names look more like real word beginnings. At TEMPERATURE = 2.0 the names turn into longer, unlikely words. Lower temperature makes the model stick to its most common next letter, so names look shorter and more plausible. The higher temperature gives rare letters a bigger chance, so the names look longer and more random.
+
+    3. From the LETTERS_LOOKED_AT = 3 names, whatham is not a real town but sounds like one, since a lot of real Mass towns end in -ham like Waltham, Dedham, and Needham. To tell it's not real, someone would need to already know the actual list of Massachusetts town names because just the spelling alone doesn't give it away.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     **More letters.** With more letters the names look better, and the model also starts copying names it has seen. The next cell measures both for 1 to 5 letters, over 200 names each. *Possible contexts* is how many different groups of letters could come before the next one; *seen* is how many of them appear in the 351 names.
     """)
     return
@@ -289,6 +301,18 @@ def _(mo):
     A real LLM is this program at a much larger size: pieces of words in place of letters, billions of numbers in place of 4,192, and much of the text people have published in place of 351 names. Training it this way gives a model that continues documents. A second stage of training, on conversations that people wrote and rated, makes it answer questions the way ChatGPT does.
 
     **Going further.** Read Karpathy's post, then ask your agent to explain the `gpt` function line by line.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Answer to B.1.** Running `uv run python scripts/microgpt.py` prints `step    1 / 1000 | loss 3.1188`, close to the "about 3.1" in the check. The loss then falls but bounces up and down from step to step, since each step only sees one name. The 20 made-up names included `bongham`, `wentham`, `bratham` and `neston`, matching the check.
+
+    **Answer to B.2.** Several made-up names end in `-ham`, `-ton` or `-ster` (`bongham`, `angham`, `wentham`, `neston`, `eadsston`). Nobody told the model that English town names often end this way; it found that pattern on its own just by counting what letters tend to come at the end of a name.
+
+    **Answer to B.3.** With `temperature = 1.0` (same `num_steps = 1000`), the names got longer and less plausible, for example `deatham`, `noudrhanf`, `sanckbre`, `easthbrkfilesher` — the model takes more chances on rare letters, the same effect temperature had in part A. With `num_steps = 200` as well (so less training), the names got worse again and the loss stayed higher (about 2.65 instead of about 2.98 at 1000 steps): `furbifld`, `eaxtertelgld`, `awabdeartor`. With fewer steps the model has not yet learned the letter patterns, so its guesses look close to random no matter the temperature.
     """)
     return
 
