@@ -19,6 +19,8 @@ dependencies = [
     "pymssql==2.4.5",
     "python-dotenv>=1.2.4",
     "requests>=2.34.2",
+    "scikit-learn>=1.10.0",
+    "statsmodels>=0.15.0",
 ]
 
 [project.scripts]
