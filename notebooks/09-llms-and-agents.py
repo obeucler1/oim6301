@@ -308,11 +308,11 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **Answer to B.1.** Running `uv run python scripts/microgpt.py` prints `step    1 / 1000 | loss 3.1188`, close to the "about 3.1" in the check. The loss then falls but bounces up and down from step to step, since each step only sees one name. The 20 made-up names included `bongham`, `wentham`, `bratham` and `neston`, matching the check.
+    1.  Running uv run python scripts/microgpt.py prints step    1 / 1000 | loss 3.1188, which isclose to the "about 3.1" in the check. The loss falls but goes up and down each step, since each step can only see one name. The 20 made-up names included bongham, wentham, bratham and neston.
 
-    **Answer to B.2.** Several made-up names end in `-ham`, `-ton` or `-ster` (`bongham`, `angham`, `wentham`, `neston`, `eadsston`). Nobody told the model that English town names often end this way; it found that pattern on its own just by counting what letters tend to come at the end of a name.
+    2. Many made-up names that end in -ham, -ton or -ster. Nobody told the model that Massachusetts town names often end this way. It found this pattern on its own.
 
-    **Answer to B.3.** With `temperature = 1.0` (same `num_steps = 1000`), the names got longer and less plausible, for example `deatham`, `noudrhanf`, `sanckbre`, `easthbrkfilesher` — the model takes more chances on rare letters, the same effect temperature had in part A. With `num_steps = 200` as well (so less training), the names got worse again and the loss stayed higher (about 2.65 instead of about 2.98 at 1000 steps): `furbifld`, `eaxtertelgld`, `awabdeartor`. With fewer steps the model has not yet learned the letter patterns, so its guesses look close to random no matter the temperature.
+    3. With temperature = 1.0, the names got longer and less likely to be real. The model took more chances on rare letters. When num_steps = 200, the names got worse again and the loss stayed higher. With the fewer steps the model hasn't yet learned the letter patterns, so its guesses look closer to random no matter the temperature.
     """)
     return
 
@@ -780,6 +780,22 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    1.  With SENTENCE = "We're a retired couple looking to downsize, budget around 450,000, want to be near the Cape.", the model gave price: 450000, county: Barnstable. That is the county I meant: Cape Cod's towns are in Barnstable County.
+
+    2.  With a sentence naming no town or county, "We have about $600,000 and want a quiet place with good schools.", the model have price: 600000, county: None. find_towns turns it into "Which part of Massachusetts? Name a town or a county." which it should do since it should ask where rather than guess or show every town.
+
+    3.  Changing the key name in INSTRUCTIONS from "county" to "town" makes the model gives a town key instead. check_values didn't catch this. It only reads values.get("county"), which is now always missing, so it doesnt see a problem and treats every reply as if the buyer didnt name a place.
+
+    4. For my own PRIORITY_SENTENCE, "We want to live somewhere with well-off neighbors and good resale value.", I predicted highest income, and that is what the model picked. For a sentence about trains, "We need a town with a commuter rail stop close to the house.", which fits none of the labels, the model still picked one anyway (cheapest homes), because the instructions make it chose a label. To let it say nothing fits, I would add a label like "none of these" to PRIORITIES and the instructions, and have the product ask the buyer again when that label, or no label at all comes back.
+
+    5. After removing it and running explain_result a few times, numbers_not_given still came back empty every time. The model stuck to the numbers in norfolk_facts even without being told not to make new ones. That doesn't mean the instruction is useless. With facts that have an obvious computation, the model might add a number of its own, and only repeat testing would catch it.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     # 4. Testing the AI Step
 
     One sentence that works tells you little. A test set is a list of sentences with the answer written next to each one before the model sees them. Run them all, and count how many come back right. When you change the instructions or the model, run the same list again and compare the count. Testing a model this way is called an **eval**.
@@ -798,6 +814,7 @@ def _():
         ("a town named like another county", "Something in Franklin, around 450k.", 450_000, "Norfolk"),
         ("part of Boston", "A condo in Dorchester for $550,000.", 550_000, "Suffolk"),
         ("no place at all", "We have two kids and about $800,000 to spend.", 800_000, None),
+        ("a misspelled town", "We like Worcestor, budget 500k.", 500_000, "Worcester"),
     ]
     len(TEST_SENTENCES)
     return (TEST_SENTENCES,)
@@ -858,6 +875,15 @@ def _(mo):
     2. In a markdown cell, write the count, the cost of one request, and what that cost would be if 1,000 people used your product once a day for a month.
 
     **Going further.** Write a second version of `INSTRUCTIONS`, such as one that gives an example sentence and its JSON. Run the same sentences with each version and compare the count and the cost.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    1. I added ("a misspelled town", "We like Worcestor, budget 500k.", 500_000, "Worcester") to TEST_SENTENCES. Worcestor is a common misspelling of Worcester. When I ran the test again, the model reads it as price: 500000, county: Worcester, which matches the answer I wrote before running it. This is what the product should want, even if a buyer makes a typo it should still direct to the right county.
+    2. With all 7 sentences, 6 of 7 came back right, using 728 input tokens and 113 output tokens, for a total cost of about $0.000708, or about $0.0001 per request. If 1,000 people sent one request a day for 30 days, that is 30,000 requests, costing about $3.03 for the month.
     """)
     return
 
